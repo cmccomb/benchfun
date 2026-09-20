@@ -2,6 +2,44 @@
 
 use crate::{Bounded, Constrained, FixedDimensional, MultiObjective, NDimensional, UnConstrained};
 
+/// ZDT1, a two-objective problem with a convex Pareto front.
+///
+/// Requires at least two variables in `[0, 1]`. The conventional dimension is 30.
+/// See <https://pymoo.org/problems/multi/zdt.html>.
+pub struct Zdt1;
+
+impl NDimensional for Zdt1 {}
+impl UnConstrained for Zdt1 {}
+impl Bounded for Zdt1 {
+    const BOUNDS: (f64, f64) = (0.0, 1.0);
+}
+impl MultiObjective for Zdt1 {
+    const NF: usize = 2;
+
+    #[allow(clippy::cast_precision_loss)]
+    fn f(x: Vec<f64>) -> Vec<f64> {
+        crate::check_variable_input(&x, 2);
+        assert!(
+            x.iter().all(|value| (0.0..=1.0).contains(value)),
+            "ZDT1 requires coordinates in [0, 1]"
+        );
+        let g = 1.0 + 9.0 * x[1..].iter().sum::<f64>() / (x.len() - 1) as f64;
+        vec![x[0], g * (1.0 - (x[0] / g).sqrt())]
+    }
+}
+
+impl Zdt1 {
+    /// Exact Pareto-front objective values for a first objective in `[0, 1]`.
+    ///
+    /// # Panics
+    /// Panics if `first` is not finite or lies outside `[0, 1]`.
+    #[must_use]
+    pub fn pareto_front(first: f64) -> [f64; 2] {
+        assert!(first.is_finite() && (0.0..=1.0).contains(&first));
+        [first, 1.0 - first.sqrt()]
+    }
+}
+
 /// This is the Chankong-Haimes function.
 ///
 /// The function is borrowed from [here](https://en.wikipedia.org/wiki/Test_functions_for_optimization).
@@ -22,11 +60,13 @@ impl Constrained for ChankongHaimes {
     const NH: usize = 0;
     const NG: usize = 2;
 
-    fn equality_constraints(_x: Vec<f64>) -> Vec<f64> {
+    fn equality_constraints(x: Vec<f64>) -> Vec<f64> {
+        Self::check_input(x);
         vec![0.0; Self::NH]
     }
 
     fn inequality_constraints(x: Vec<f64>) -> Vec<f64> {
+        Self::check_input(x.clone());
         let mut fx: Vec<f64> = vec![0.0; Self::NG];
         fx[0] = x[0].powi(2) + x[1].powi(2) - 225.0;
         fx[1] = x[0] - 3.0 * x[1] + 10.0;
@@ -40,7 +80,7 @@ impl MultiObjective for ChankongHaimes {
     fn f(x: Vec<f64>) -> Vec<f64> {
         Self::check_input(x.clone());
         let mut fx: Vec<f64> = vec![0.0; Self::NF];
-        fx[0] = 2.0 + (x[0] - 2.0).powi(2) - (x[1] - 1.0).powi(2);
+        fx[0] = 2.0 + (x[0] - 2.0).powi(2) + (x[1] - 1.0).powi(2);
         fx[1] = 9.0 * x[0] - (x[1] - 1.0).powi(2);
         fx
     }
@@ -96,6 +136,7 @@ impl MultiObjective for FonsecaFlemming {
 
     #[allow(clippy::cast_precision_loss)]
     fn f(x: Vec<f64>) -> Vec<f64> {
+        crate::check_variable_input(&x, 1);
         let mut fx: Vec<f64> = vec![0.0; Self::NF];
         let n = x.len();
         let mut sumxminus: f64 = 0.0;

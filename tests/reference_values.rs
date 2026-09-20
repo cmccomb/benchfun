@@ -1,0 +1,193 @@
+//! Independent reference points and domain contracts; see docs/numerical-audit.md.
+use benchfun::*;
+
+fn close(actual: f64, expected: f64) {
+    assert!(
+        (actual - expected).abs() < 1e-11 * expected.abs().max(1.0),
+        "expected {expected}, got {actual}"
+    );
+}
+
+#[test]
+fn single_objective_reference_points() {
+    close(Sphere::f(vec![1.0, 2.0]), 5.0);
+    close(Rastrigin::f(vec![1.0, 2.0]), 5.0);
+    close(Rosenbrock::f(vec![1.0, 2.0]), 100.0);
+    close(Matyas::f(vec![1.0, 2.0]), 0.34);
+    close(
+        Griewank::f(vec![std::f64::consts::PI, 0.0]),
+        2.002_467_401_100_272,
+    );
+    close(Ridge::f(vec![1.0, 3.0, 4.0]), 6.0);
+    close(Zakharov::f(vec![1.0, 2.0]), 50.3125);
+    close(Salomon::f(vec![3.0, 4.0]), 0.5);
+    close(Himmelblau::f(vec![0.0, 0.0]), 170.0);
+    close(Beale::f(vec![0.0, 0.0]), 14.203_125);
+    close(RosenbrockConst1::f(vec![0.0, 0.0]), 1.0);
+    close(RosenbrockConst2::f(vec![0.0, 0.0]), 1.0);
+}
+
+#[test]
+fn ackley_normalization_is_dimension_independent() {
+    for n in [1, 2, 4, 137] {
+        close(Ackley::f(vec![1.0; n]), 3.625_384_938_440_363_6);
+    }
+}
+
+#[test]
+fn multi_objective_reference_points() {
+    let ch = ChankongHaimes::f(vec![0.0, 0.0]);
+    close(ch[0], 7.0);
+    close(ch[1], -1.0);
+    let ch = ChankongHaimes::f(vec![1.0, 2.0]);
+    close(ch[0], 4.0);
+    close(ch[1], 8.0);
+    for n in [1, 2, 137] {
+        for value in FonsecaFlemming::f(vec![0.0; n]) {
+            close(value, 0.632_120_558_828_557_7);
+        }
+    }
+    let v = Viennet::f(vec![0.0, 0.0]);
+    for (actual, expected) in v.into_iter().zip([0.0, 17.037_037_037_037_038, -0.1]) {
+        close(actual, expected);
+    }
+}
+
+#[test]
+fn constraints_have_documented_signs() {
+    assert!(ChankongHaimes::g(vec![0.0, 4.0]).iter().all(|v| *v <= 0.0));
+    assert!(ChankongHaimes::g(vec![0.0, 0.0])[1] > 0.0);
+    assert!(RosenbrockConst1::g(vec![1.0, 1.0])
+        .iter()
+        .all(|v| *v <= 0.0));
+    close(RosenbrockConst2::g(vec![1.0, 1.0])[0], 0.0);
+    assert!(RosenbrockConst2::g(vec![2.0, 2.0])[0] > 0.0);
+    assert!(ChankongHaimes::h(vec![0.0, 4.0]).is_empty());
+}
+
+#[test]
+fn all_evaluators_reject_invalid_inputs() {
+    let single = [
+        Sphere::f,
+        Rastrigin::f,
+        Rosenbrock::f,
+        Ackley::f,
+        Matyas::f,
+        Griewank::f,
+        Ridge::f,
+        Zakharov::f,
+        Salomon::f,
+        Himmelblau::f,
+        Beale::f,
+        RosenbrockConst1::f,
+        RosenbrockConst2::f,
+    ];
+    for f in single {
+        for x in [vec![], vec![f64::NAN, 0.0], vec![0.0, f64::INFINITY]] {
+            assert!(std::panic::catch_unwind(|| f(x)).is_err());
+        }
+    }
+    for f in [
+        ChankongHaimes::f,
+        FonsecaFlemming::f,
+        Viennet::f,
+        ChankongHaimes::g,
+        ChankongHaimes::h,
+        RosenbrockConst1::g,
+        RosenbrockConst1::h,
+        RosenbrockConst2::g,
+        RosenbrockConst2::h,
+    ] {
+        for x in [vec![], vec![0.0, f64::NAN], vec![f64::NEG_INFINITY, 0.0]] {
+            assert!(std::panic::catch_unwind(|| f(x)).is_err());
+        }
+    }
+    for f in [
+        Matyas::f,
+        Beale::f,
+        Himmelblau::f,
+        RosenbrockConst1::f,
+        RosenbrockConst2::f,
+    ] {
+        for x in [vec![0.0], vec![0.0; 3]] {
+            assert!(std::panic::catch_unwind(|| f(x)).is_err());
+        }
+    }
+    assert!(std::panic::catch_unwind(|| Rosenbrock::f(vec![0.0])).is_err());
+}
+
+#[test]
+fn minimizer_dimensions_are_checked() {
+    for f in [
+        Sphere::minimizer,
+        Rastrigin::minimizer,
+        Rosenbrock::minimizer,
+        Ackley::minimizer,
+        Matyas::minimizer,
+        Griewank::minimizer,
+        Ridge::minimizer,
+        Zakharov::minimizer,
+        Salomon::minimizer,
+        Himmelblau::minimizer,
+        Beale::minimizer,
+        RosenbrockConst1::minimizer,
+        RosenbrockConst2::minimizer,
+    ] {
+        assert!(std::panic::catch_unwind(|| f(0)).is_err());
+        assert_eq!(f(2).len(), 2);
+    }
+    Matyas::check_minimizer(2);
+    for f in [
+        Matyas::minimizer,
+        Beale::minimizer,
+        Himmelblau::minimizer,
+        RosenbrockConst1::minimizer,
+        RosenbrockConst2::minimizer,
+    ] {
+        assert!(std::panic::catch_unwind(|| f(3)).is_err());
+    }
+}
+
+#[test]
+fn bounds_reject_nonfinite_coordinates() {
+    for x in [
+        vec![],
+        vec![f64::NAN],
+        vec![f64::INFINITY],
+        vec![f64::NEG_INFINITY],
+    ] {
+        assert!(!Ackley::in_bounds(x.clone()));
+        assert!(!Sphere::in_bounds(x));
+    }
+    assert_eq!(Sphere::BOUNDS, (f64::NEG_INFINITY, f64::INFINITY));
+    assert!(Ackley::in_bounds(vec![-5.0, 5.0]));
+    assert!(!Ackley::in_bounds(vec![5.1]));
+}
+
+#[test]
+fn zdt1_matches_front_and_off_front_reference_points() {
+    for n in [2, 30, 137] {
+        for first in [0.0, 0.25, 1.0] {
+            let mut point = vec![0.0; n];
+            point[0] = first;
+            for (actual, expected) in Zdt1::f(point).into_iter().zip(Zdt1::pareto_front(first)) {
+                close(actual, expected);
+            }
+        }
+        let result = Zdt1::f(vec![1.0; n]);
+        close(result[0], 1.0);
+        close(result[1], 6.837_722_339_831_62);
+    }
+    for input in [
+        vec![],
+        vec![0.0],
+        vec![-1.0, 0.0],
+        vec![0.0, 1.1],
+        vec![f64::NAN, 0.0],
+    ] {
+        assert!(std::panic::catch_unwind(|| Zdt1::f(input)).is_err());
+    }
+    for first in [-1.0, 1.1, f64::NAN] {
+        assert!(std::panic::catch_unwind(|| Zdt1::pareto_front(first)).is_err());
+    }
+}

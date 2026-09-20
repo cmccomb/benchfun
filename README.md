@@ -1,25 +1,33 @@
-[![CI](https://github.com/cmccomb/benchfun/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/cmccomb/benchfun/actions/workflows/ci.yml)
+[![CI](https://github.com/cmccomb/benchfun/actions/workflows/ci.yml/badge.svg)](https://github.com/cmccomb/benchfun/actions)
 [![Crates.io](https://img.shields.io/crates/v/benchfun.svg)](https://crates.io/crates/benchfun)
-[![docs.rs](https://docs.rs/benchfun/badge.svg)](https://docs.rs/benchfun)
 
-# About
-This crate provides functionality for several functions that are commonly
-used to benchmark new optimization algorithms. More specifically, function is part of a struct
-that contains the objective function as well as other important information (bounds of the
-canonical problem, the known minimum value, and a function that returns the global minimizer.
+# benchfun
 
-This crate provides access to several single- and multi-objective funtions. For exhaustive lists, check [here](single/index.html) and [here](multi/index.html), respectively.
+Single- and multi-objective optimization benchmarks with objective functions,
+search bounds, constraints, and known minima. No runtime dependencies.
 
-
-# Example Usage
-Using this crate is easy! Simply add this crate as a dependency and then import the pieces you need explicitly:
-```rust
-use benchfun::{single::Ackley, Bounded, SingleObjective};
-
-fn main() {
-    // Print some info about the ackley function
-    println!("Minmimum: {:?}", Ackley::MINIMUM);
-    println!("Minmizer: {:?}", Ackley::minimizer(5));
-    println!("Minmizer: {:?}", Ackley::BOUNDS);
-}
+```toml
+benchfun = "0.2"
 ```
+
+```rust
+use benchfun::{Ackley, Bounded, SingleObjective};
+
+let point = vec![1.0; 4];
+assert!(Ackley::in_bounds(point.clone()));
+assert!((Ackley::f(point) - 3.6253849384403636).abs() < 1e-10);
+```
+
+Inputs must be finite and have the supported dimension. Matyas, Beale,
+Himmelblau, Viennet, Chankong-Haimes, and constrained Rosenbrock are 2D;
+Rosenbrock requires at least two coordinates. Other functions accept one or more.
+ZDT1 requires at least two coordinates, all in `[0, 1]`, and includes an exact
+`pareto_front` helper. Other evaluators do not enforce search bounds. Constraint residuals are feasible when
+`g(x) <= 0` and `h(x) = 0`.
+
+**Upgrading from 0.1.3:** several numerical formulas are corrected, and Matyas
+now implements `FixedDimensional` instead of `NDimensional`. Record the crate
+version alongside benchmark results.
+
+[API](https://docs.rs/benchfun) · [Changelog](CHANGELOG.md) ·
+[Numerical definitions and validation](docs/numerical-audit.md)
