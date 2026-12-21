@@ -62,7 +62,7 @@ fn constraints_have_documented_signs() {
         .all(|v| *v <= 0.0));
     close(RosenbrockConst2::g(vec![1.0, 1.0])[0], 0.0);
     assert!(RosenbrockConst2::g(vec![2.0, 2.0])[0] > 0.0);
-    assert!(ChankongHaimes::h(vec![0.0, 4.0]).is_empty());
+    assert_eq!(ChankongHaimes::h(vec![0.0, 4.0]), Vec::<f64>::new());
 }
 
 #[test]

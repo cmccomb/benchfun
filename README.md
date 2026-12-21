@@ -18,12 +18,26 @@ assert!(Ackley::in_bounds(point.clone()));
 assert!((Ackley::f(point) - 3.6253849384403636).abs() < 1e-10);
 ```
 
+Use `Ackley::BOUNDS` to set your optimizer's search interval and
+`Ackley::MINIMUM` to measure its final objective gap. For a multi-objective
+optimizer, compare its results with the exact ZDT1 Pareto front.
+
+```rust
+use benchfun::{MultiObjective, Zdt1};
+
+let objectives = Zdt1::f(vec![0.25, 0.0]);
+let reference = Zdt1::pareto_front(objectives[0]);
+assert_eq!(objectives.as_slice(), &reference);
+```
+
+Run both benchmarks with `cargo run --example simple` from the repository.
+
 Inputs must be finite and have the supported dimension. Matyas, Beale,
 Himmelblau, Viennet, Chankong-Haimes, and constrained Rosenbrock are 2D;
 Rosenbrock requires at least two coordinates. Other functions accept one or more.
-ZDT1 requires at least two coordinates, all in `[0, 1]`, and includes an exact
-`pareto_front` helper. Other evaluators do not enforce search bounds. Constraint residuals are feasible when
-`g(x) <= 0` and `h(x) = 0`.
+ZDT1 requires at least two coordinates, all in `[0, 1]`. For other functions,
+use `in_bounds` to check the search interval before evaluating. Constraint
+residuals are feasible when `g(x) <= 0` and `h(x) = 0`.
 
 **Upgrading from 0.1.3:** several numerical formulas are corrected, and Matyas
 now implements `FixedDimensional` instead of `NDimensional`. Record the crate
