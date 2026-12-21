@@ -78,6 +78,7 @@ fn all_evaluators_reject_invalid_inputs() {
         Zakharov::f,
         Salomon::f,
         Schwefel::f,
+        Step2::f,
         Himmelblau::f,
         Beale::f,
         RosenbrockConst1::f,
@@ -130,6 +131,7 @@ fn minimizer_dimensions_are_checked() {
         Zakharov::minimizer,
         Salomon::minimizer,
         Schwefel::minimizer,
+        Step2::minimizer,
         Himmelblau::minimizer,
         Beale::minimizer,
         RosenbrockConst1::minimizer,
@@ -268,16 +270,70 @@ fn dtlz2_matches_reference_points_and_the_unit_sphere() {
 }
 
 #[test]
-fn dtlz2_validates_dimensions_and_domain() {
-    for invalid in [
-        vec![],
-        vec![0.5; 2],
-        vec![0.0, 0.5, 1.01],
-        vec![0.0, f64::INFINITY, 0.5],
+fn dtlz_validates_dimensions_and_domain() {
+    for evaluate in [Dtlz2::f, Dtlz3::f] {
+        for invalid in [
+            vec![],
+            vec![0.5; 2],
+            vec![0.0, 0.5, 1.01],
+            vec![0.0, f64::INFINITY, 0.5],
+        ] {
+            assert!(std::panic::catch_unwind(|| evaluate(invalid)).is_err());
+        }
+    }
+    for pareto_front in [Dtlz2::pareto_front, Dtlz3::pareto_front] {
+        for (first, second) in [(-0.1, 0.0), (0.0, 1.01), (f64::NAN, 0.0)] {
+            assert!(std::panic::catch_unwind(|| pareto_front(first, second)).is_err());
+        }
+    }
+}
+
+#[test]
+fn dtlz3_shares_the_dtlz2_global_front() {
+    for n in [3, 12, 137] {
+        let mut point = vec![0.5; n];
+        point[1] = 0.25;
+        let reference = Dtlz2::pareto_front(0.5, 0.25);
+        for (actual, expected) in Dtlz3::f(point).into_iter().zip(reference) {
+            close(actual, expected);
+        }
+        for (actual, expected) in Dtlz3::pareto_front(0.5, 0.25).into_iter().zip(reference) {
+            close(actual, expected);
+        }
+    }
+}
+
+#[test]
+fn dtlz3_matches_off_front_values() {
+    // At a distance coordinate of 0.55, cos(20π(x - 0.5)) is -1.
+    let objectives = Dtlz3::f(vec![0.0, 1.0, 0.55, 0.5]);
+    assert_eq!(objectives.len(), Dtlz3::NF);
+    for (actual, expected) in objectives.into_iter().zip([0.0, 201.25, 0.0]) {
+        close(actual, expected);
+    }
+    // At 0.6 and 0.7 the cosine terms are 1, leaving a radius of 6.
+    let objectives = Dtlz3::f(vec![0.5, 0.5, 0.6, 0.7]);
+    for (actual, expected) in
+        objectives
+            .into_iter()
+            .zip([3.0, 3.0, 6.0 * std::f64::consts::FRAC_1_SQRT_2])
+    {
+        close(actual, expected);
+    }
+}
+
+#[test]
+fn step2_matches_plateaus_and_half_integer_jumps() {
+    for (coordinate, expected) in [
+        ((-0.5_f64).next_down(), 1.0),
+        (-0.5, 0.0),
+        ((-0.5_f64).next_up(), 0.0),
+        (0.5_f64.next_down(), 0.0),
+        (0.5, 1.0),
+        (0.5_f64.next_up(), 1.0),
     ] {
-        assert!(std::panic::catch_unwind(|| Dtlz2::f(invalid)).is_err());
+        close(Step2::f(vec![coordinate]), expected);
     }
-    for (first, second) in [(-0.1, 0.0), (0.0, 1.01), (f64::NAN, 0.0)] {
-        assert!(std::panic::catch_unwind(|| Dtlz2::pareto_front(first, second)).is_err());
-    }
+    close(Step2::f(vec![-1.51, 1.49, 2.5]), 14.0);
+    Step2::check_minimizer(30);
 }

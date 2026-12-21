@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Add three-objective DTLZ3 to test convergence past local fronts toward the
+  same spherical Pareto front as DTLZ2.
+- Add Step 2 to test single-objective search on discontinuous plateaus.
+
 ## 0.2.0
 
 - Correct Sphere's sign and Ackley's dimension normalization from published 0.1.3.

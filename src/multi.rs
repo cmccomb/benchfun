@@ -1,6 +1,6 @@
 //! This module contains multi-objective functions
 
-use std::f64::consts::FRAC_PI_2;
+use std::f64::consts::{FRAC_PI_2, PI};
 
 use crate::{Bounded, Constrained, FixedDimensional, MultiObjective, NDimensional, UnConstrained};
 
@@ -129,6 +129,53 @@ impl Dtlz2 {
         let (sin_first, cos_first) = (first * FRAC_PI_2).sin_cos();
         let (sin_second, cos_second) = (second * FRAC_PI_2).sin_cos();
         [cos_first * cos_second, cos_first * sin_second, sin_first]
+    }
+}
+
+/// Three-objective DTLZ3, with local fronts outside the global unit-sphere front.
+///
+/// Requires at least three variables in `[0, 1]`. Use 12 variables for the
+/// conventional three-objective instance with 10 distance variables.
+/// See <https://pymoo.org/problems/many/dtlz.html#dtlz3>.
+pub struct Dtlz3;
+
+impl NDimensional for Dtlz3 {
+    const LOW_D: usize = 3;
+}
+impl UnConstrained for Dtlz3 {}
+impl Bounded for Dtlz3 {
+    const BOUNDS: (f64, f64) = Dtlz2::BOUNDS;
+}
+
+impl MultiObjective for Dtlz3 {
+    const NF: usize = 3;
+
+    fn f(x: Vec<f64>) -> Vec<f64> {
+        check_unit_box(&x, 3);
+        let distance: f64 = x[2..]
+            .iter()
+            .map(|value| {
+                let offset = value - 0.5;
+                // Use 1 - cos(2t) = 2 sin²(t) to keep small terms near the front.
+                offset.powi(2) + 2.0 * (10.0 * PI * offset).sin().powi(2)
+            })
+            .sum();
+        let radius = 1.0 + 100.0 * distance;
+        Dtlz2::front_point(x[0], x[1])
+            .map(|objective| radius * objective)
+            .to_vec()
+    }
+}
+
+impl Dtlz3 {
+    /// Global Pareto-front objectives for the first two decision coordinates.
+    /// All remaining coordinates of a Pareto-optimal point equal `0.5`.
+    ///
+    /// # Panics
+    /// Panics if either coordinate is outside `[0, 1]` or non-finite.
+    #[must_use]
+    pub fn pareto_front(first: f64, second: f64) -> [f64; 3] {
+        Dtlz2::pareto_front(first, second)
     }
 }
 
