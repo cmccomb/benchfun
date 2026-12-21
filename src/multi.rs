@@ -1,5 +1,7 @@
 //! This module contains multi-objective functions
 
+use std::f64::consts::FRAC_PI_2;
+
 use crate::{Bounded, Constrained, FixedDimensional, MultiObjective, NDimensional, UnConstrained};
 
 /// ZDT1, a two-objective problem with a convex Pareto front.
@@ -80,14 +82,68 @@ impl Zdt3 {
     }
 }
 
+/// Three-objective DTLZ2, with a Pareto front on the positive octant of the unit sphere.
+///
+/// Requires at least three variables in `[0, 1]`. Use 12 variables for the
+/// conventional three-objective instance with 10 distance variables.
+/// See <https://pymoo.org/problems/many/dtlz.html#dtlz2>.
+pub struct Dtlz2;
+
+impl NDimensional for Dtlz2 {
+    const LOW_D: usize = 3;
+}
+impl UnConstrained for Dtlz2 {}
+impl Bounded for Dtlz2 {
+    const BOUNDS: (f64, f64) = (0.0, 1.0);
+}
+
+impl MultiObjective for Dtlz2 {
+    const NF: usize = 3;
+
+    fn f(x: Vec<f64>) -> Vec<f64> {
+        check_unit_box(&x, 3);
+        let radius = 1.0
+            + x[2..]
+                .iter()
+                .map(|value| (value - 0.5).powi(2))
+                .sum::<f64>();
+        Self::front_point(x[0], x[1])
+            .map(|objective| radius * objective)
+            .to_vec()
+    }
+}
+
+impl Dtlz2 {
+    /// Pareto-front objectives for the first two decision coordinates.
+    /// All remaining coordinates of a Pareto-optimal point equal `0.5`.
+    ///
+    /// # Panics
+    /// Panics if either coordinate is outside `[0, 1]` or non-finite.
+    #[must_use]
+    pub fn pareto_front(first: f64, second: f64) -> [f64; 3] {
+        check_unit_box(&[first, second], 2);
+        Self::front_point(first, second)
+    }
+
+    fn front_point(first: f64, second: f64) -> [f64; 3] {
+        let (sin_first, cos_first) = (first * FRAC_PI_2).sin_cos();
+        let (sin_second, cos_second) = (second * FRAC_PI_2).sin_cos();
+        [cos_first * cos_second, cos_first * sin_second, sin_first]
+    }
+}
+
 #[allow(clippy::cast_precision_loss)]
 fn zdt_scale(x: &[f64]) -> f64 {
-    crate::check_variable_input(x, 2);
+    check_unit_box(x, 2);
+    1.0 + 9.0 * x[1..].iter().sum::<f64>() / (x.len() - 1) as f64
+}
+
+fn check_unit_box(x: &[f64], minimum_dimension: usize) {
+    crate::check_variable_input(x, minimum_dimension);
     assert!(
         x.iter().all(|value| (0.0..=1.0).contains(value)),
-        "ZDT requires coordinates in [0, 1]"
+        "coordinates must be in [0, 1]"
     );
-    1.0 + 9.0 * x[1..].iter().sum::<f64>() / (x.len() - 1) as f64
 }
 
 /// This is the Chankong-Haimes function.

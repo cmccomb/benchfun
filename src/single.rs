@@ -511,6 +511,45 @@ mod salomon_tests {
     }
 }
 
+/// Schwefel 2.26, a multimodal benchmark with a minimum far from the origin.
+///
+/// Each coordinate contributes `c - x * sin(sqrt(abs(x)))`. The offset `c`
+/// is evaluated at the reference minimizer to normalize the minimum to zero.
+/// The search interval is `[-500, 500]` on each coordinate. See the
+/// [SFU benchmark definition](https://www.sfu.ca/~ssurjano/schwef.html).
+pub struct Schwefel;
+
+impl Schwefel {
+    const MINIMIZER: f64 = 420.968_746_359_982_1;
+
+    fn contribution(x: f64) -> f64 {
+        x * x.abs().sqrt().sin()
+    }
+}
+
+impl NDimensional for Schwefel {}
+impl UnConstrained for Schwefel {}
+impl Bounded for Schwefel {
+    const BOUNDS: (f64, f64) = (-500.0, 500.0);
+}
+
+impl SingleObjective for Schwefel {
+    const MINIMUM: f64 = 0.0;
+
+    fn f(x: Vec<f64>) -> f64 {
+        crate::check_variable_input(&x, 1);
+        let offset = Self::contribution(Self::MINIMIZER);
+        x.into_iter()
+            .map(|value| offset - Self::contribution(value))
+            .sum()
+    }
+
+    fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 1);
+        vec![Self::MINIMIZER; n]
+    }
+}
+
 /// Himmelblau function.
 ///
 /// The function is defined as `f(x, y) = (x^2 + y - 11)^2 + (x + y^2 - 7)^2` and has

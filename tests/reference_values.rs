@@ -77,6 +77,7 @@ fn all_evaluators_reject_invalid_inputs() {
         Ridge::f,
         Zakharov::f,
         Salomon::f,
+        Schwefel::f,
         Himmelblau::f,
         Beale::f,
         RosenbrockConst1::f,
@@ -128,6 +129,7 @@ fn minimizer_dimensions_are_checked() {
         Ridge::minimizer,
         Zakharov::minimizer,
         Salomon::minimizer,
+        Schwefel::minimizer,
         Himmelblau::minimizer,
         Beale::minimizer,
         RosenbrockConst1::minimizer,
@@ -220,5 +222,62 @@ fn zdt3_front_exposes_each_segment_and_excludes_gaps() {
     }
     for invalid in [vec![0.0], vec![0.0, 1.1], vec![f64::NAN, 0.0]] {
         assert!(std::panic::catch_unwind(|| Zdt3::f(invalid)).is_err());
+    }
+}
+
+#[test]
+fn schwefel_matches_reference_points_and_minima() {
+    close(Schwefel::f(vec![0.0; 2]), 837.965_774_544_867_5);
+    close(Schwefel::f(vec![400.0]), 53.804_786_981_382_68);
+    close(Schwefel::f(vec![-400.0]), 784.160_987_563_484_8);
+    for n in [1, 2, 137] {
+        let minimizer = Schwefel::minimizer(n);
+        assert!(Schwefel::in_bounds(minimizer.clone()));
+        assert!(minimizer.iter().all(|&x| (x - 420.968_746_36).abs() < 1e-8));
+        Schwefel::check_minimizer(n);
+    }
+}
+
+#[test]
+fn dtlz2_matches_reference_points_and_the_unit_sphere() {
+    let axes = [
+        ([0.0, 0.0], [1.0, 0.0, 0.0]),
+        ([0.0, 1.0], [0.0, 1.0, 0.0]),
+        ([1.0, 0.0], [0.0, 0.0, 1.0]),
+    ];
+    for ([first, second], expected) in axes {
+        for (actual, expected) in Dtlz2::pareto_front(first, second).into_iter().zip(expected) {
+            close(actual, expected);
+        }
+    }
+    let nonoptimal = Dtlz2::f(vec![0.0, 1.0, 0.0, 1.0]);
+    for (actual, expected) in nonoptimal.into_iter().zip([0.0, 1.5, 0.0]) {
+        close(actual, expected);
+    }
+    for n in [3, 12, 137] {
+        let objectives = Dtlz2::f(vec![0.5; n]);
+        close(objectives.iter().map(|value| value.powi(2)).sum(), 1.0);
+        for (actual, expected) in
+            objectives
+                .into_iter()
+                .zip([0.5, 0.5, std::f64::consts::FRAC_1_SQRT_2])
+        {
+            close(actual, expected);
+        }
+    }
+}
+
+#[test]
+fn dtlz2_validates_dimensions_and_domain() {
+    for invalid in [
+        vec![],
+        vec![0.5; 2],
+        vec![0.0, 0.5, 1.01],
+        vec![0.0, f64::INFINITY, 0.5],
+    ] {
+        assert!(std::panic::catch_unwind(|| Dtlz2::f(invalid)).is_err());
+    }
+    for (first, second) in [(-0.1, 0.0), (0.0, 1.01), (f64::NAN, 0.0)] {
+        assert!(std::panic::catch_unwind(|| Dtlz2::pareto_front(first, second)).is_err());
     }
 }

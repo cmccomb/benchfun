@@ -36,12 +36,18 @@ Use `Zdt3` to check whether an optimizer recovers all five disconnected
 tradeoff regions. Sample each interval in `Zdt3::PARETO_INTERVALS` with
 `Zdt3::pareto_front` to build a reference front.
 
+Use `Dtlz2` to check a three-objective optimizer against a spherical Pareto
+front. On the front, the sum of the squared objectives is one. Use `Schwefel`
+to test a single-objective optimizer on a multimodal landscape with a known
+minimum far from the origin.
+
 Inputs must be finite and have the supported dimension. Matyas, Beale,
 Himmelblau, Viennet, Chankong-Haimes, and constrained Rosenbrock are 2D;
-Rosenbrock, ZDT1, and ZDT3 require at least two coordinates. The ZDT functions
-require all coordinates in `[0, 1]`. Other variable-dimensional functions accept
-one or more coordinates. Use `in_bounds` to check search intervals. Constraint
-residuals are feasible when `g(x) <= 0` and `h(x) = 0`.
+Rosenbrock, ZDT1, and ZDT3 require at least two coordinates, and DTLZ2 requires
+at least three. The ZDT and DTLZ2 functions require all coordinates in `[0, 1]`.
+Other variable-dimensional functions accept one or more coordinates. Use
+`in_bounds` to check search intervals. Constraint residuals are feasible when
+`g(x) <= 0` and `h(x) = 0`.
 
 **Upgrading from 0.1.3:** several numerical formulas are corrected, and Matyas
 now implements `FixedDimensional` instead of `NDimensional`. Record the crate

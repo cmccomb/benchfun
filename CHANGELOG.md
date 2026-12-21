@@ -7,8 +7,7 @@
   and the sign of Chankong-Haimes's first objective.
 - Restrict Matyas to two dimensions; it now implements `FixedDimensional`
   instead of `NDimensional`. Update generic bounds accordingly.
-- Reject empty, non-finite, and incorrectly sized input vectors. Rosenbrock needs
-  at least two coordinates; other variable-dimensional functions need one.
+- Reject empty, non-finite, and incorrectly sized input vectors.
   Fixed-dimensional minimizers require their exact dimension argument.
 - Correct unbounded interval metadata and reject non-finite bounds queries.
 - Include previously unreleased Beale/Himmelblau functions and numerical tests.
@@ -16,6 +15,8 @@
 - Show how to compare optimizer results against Ackley's minimum and the ZDT1 front.
 - Add ZDT3 and its five reference-front segments to test coverage of
   disconnected tradeoff regions.
+- Add three-objective DTLZ2 with a spherical Pareto front and Schwefel 2.26
+  with a known minimizer far from the origin.
 - Include the Apache-2.0 license already offered by the package metadata.
 
 The 0.2 version marks the dimension contract changes explicitly. Existing
