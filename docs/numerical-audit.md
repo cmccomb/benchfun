@@ -28,6 +28,12 @@ Existing per-function minimum tests remain in place.
 ZDT1 follows the [pymoo definition](https://pymoo.org/problems/multi/zdt.html).
 Its reference tests check both the Pareto front and dominated points.
 
+[DTLZ2](https://pymoo.org/problems/many/dtlz.html#dtlz2) uses three objectives.
+Its reference tests check the unit-sphere front and points outside it.
+[Schwefel 2.26](https://www.sfu.ca/~ssurjano/schwef.html) uses an offset computed
+at the minimizer. Implementations with the rounded offset `418.9829` have an
+objective shift of about `0.00001273` per coordinate.
+
 ## Release validation
 
 ```sh
