@@ -16,14 +16,8 @@ impl Bounded for Zdt1 {
 impl MultiObjective for Zdt1 {
     const NF: usize = 2;
 
-    #[allow(clippy::cast_precision_loss)]
     fn f(x: Vec<f64>) -> Vec<f64> {
-        crate::check_variable_input(&x, 2);
-        assert!(
-            x.iter().all(|value| (0.0..=1.0).contains(value)),
-            "ZDT1 requires coordinates in [0, 1]"
-        );
-        let g = 1.0 + 9.0 * x[1..].iter().sum::<f64>() / (x.len() - 1) as f64;
+        let g = zdt_scale(&x);
         vec![x[0], g * (1.0 - (x[0] / g).sqrt())]
     }
 }
@@ -38,6 +32,62 @@ impl Zdt1 {
         assert!(first.is_finite() && (0.0..=1.0).contains(&first));
         [first, 1.0 - first.sqrt()]
     }
+}
+
+/// ZDT3, a two-objective problem with five disconnected Pareto-front segments.
+///
+/// Requires at least two variables in `[0, 1]`. The conventional dimension is 30.
+/// See <https://pymoo.org/problems/multi/zdt.html#zdt3>.
+pub struct Zdt3;
+
+impl NDimensional for Zdt3 {}
+impl UnConstrained for Zdt3 {}
+impl Bounded for Zdt3 {
+    const BOUNDS: (f64, f64) = (0.0, 1.0);
+}
+impl MultiObjective for Zdt3 {
+    const NF: usize = 2;
+
+    fn f(x: Vec<f64>) -> Vec<f64> {
+        let g = zdt_scale(&x);
+        vec![x[0], Self::second_objective(x[0], g)]
+    }
+}
+
+impl Zdt3 {
+    /// First-objective intervals of the five Pareto-front segments, with rounded endpoints.
+    pub const PARETO_INTERVALS: [(f64, f64); 5] = [
+        (0.0, 0.083_001_534_9),
+        (0.182_228_780, 0.257_762_363_4),
+        (0.409_313_674_8, 0.453_882_104_1),
+        (0.618_396_794_4, 0.652_511_703_8),
+        (0.823_331_798_3, 0.851_832_865_4),
+    ];
+
+    /// Reference objectives at a first objective within [`Self::PARETO_INTERVALS`].
+    /// Returns `None` for a gap between segments or a value outside the intervals.
+    #[must_use]
+    pub fn pareto_front(first: f64) -> Option<[f64; 2]> {
+        Self::PARETO_INTERVALS
+            .iter()
+            .any(|&(start, end)| (start..=end).contains(&first))
+            .then(|| [first, Self::second_objective(first, 1.0)])
+    }
+
+    fn second_objective(first: f64, g: f64) -> f64 {
+        let ratio = first / g;
+        g * (1.0 - ratio.sqrt() - ratio * (10.0 * std::f64::consts::PI * first).sin())
+    }
+}
+
+#[allow(clippy::cast_precision_loss)]
+fn zdt_scale(x: &[f64]) -> f64 {
+    crate::check_variable_input(x, 2);
+    assert!(
+        x.iter().all(|value| (0.0..=1.0).contains(value)),
+        "ZDT requires coordinates in [0, 1]"
+    );
+    1.0 + 9.0 * x[1..].iter().sum::<f64>() / (x.len() - 1) as f64
 }
 
 /// This is the Chankong-Haimes function.
