@@ -14,6 +14,8 @@
 - Include previously unreleased Beale/Himmelblau functions and numerical tests.
 - Add ZDT1 and its exact Pareto-front helper for multi-objective comparisons.
 - Show how to compare optimizer results against Ackley's minimum and the ZDT1 front.
+- Add ZDT3 and its five reference-front segments to test coverage of
+  disconnected tradeoff regions.
 - Include the Apache-2.0 license already offered by the package metadata.
 
 The 0.2 version marks the dimension contract changes explicitly. Existing

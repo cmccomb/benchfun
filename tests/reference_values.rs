@@ -191,3 +191,34 @@ fn zdt1_matches_front_and_off_front_reference_points() {
         assert!(std::panic::catch_unwind(|| Zdt1::pareto_front(first)).is_err());
     }
 }
+
+#[test]
+fn zdt3_matches_reference_objectives() {
+    let on_front = Zdt3::pareto_front(0.25).unwrap();
+    close(on_front[0], 0.25);
+    close(on_front[1], 0.25);
+
+    // f1 = 1/4, g = 13/4 and sin(10π f1) = 1.
+    let off_front = Zdt3::f(vec![0.25, 0.25]);
+    close(off_front[0], 0.25);
+    close(off_front[1], 3.0 - 13.0_f64.sqrt() / 4.0);
+}
+
+#[test]
+fn zdt3_front_exposes_each_segment_and_excludes_gaps() {
+    for (start, end) in Zdt3::PARETO_INTERVALS {
+        let first = f64::midpoint(start, end);
+        let reference = Zdt3::pareto_front(first).unwrap();
+        let mut point = vec![0.0; 30];
+        point[0] = first;
+        for (actual, expected) in Zdt3::f(point).into_iter().zip(reference) {
+            close(actual, expected);
+        }
+    }
+    for first in [0.1, 0.3, 0.5, 0.7, 0.9, -0.1, f64::NAN, f64::INFINITY] {
+        assert_eq!(Zdt3::pareto_front(first), None);
+    }
+    for invalid in [vec![0.0], vec![0.0, 1.1], vec![f64::NAN, 0.0]] {
+        assert!(std::panic::catch_unwind(|| Zdt3::f(invalid)).is_err());
+    }
+}

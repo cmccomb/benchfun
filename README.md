@@ -32,11 +32,15 @@ assert_eq!(objectives.as_slice(), &reference);
 
 Run both benchmarks with `cargo run --example simple` from the repository.
 
+Use `Zdt3` to check whether an optimizer recovers all five disconnected
+tradeoff regions. Sample each interval in `Zdt3::PARETO_INTERVALS` with
+`Zdt3::pareto_front` to build a reference front.
+
 Inputs must be finite and have the supported dimension. Matyas, Beale,
 Himmelblau, Viennet, Chankong-Haimes, and constrained Rosenbrock are 2D;
-Rosenbrock requires at least two coordinates. Other functions accept one or more.
-ZDT1 requires at least two coordinates, all in `[0, 1]`. For other functions,
-use `in_bounds` to check the search interval before evaluating. Constraint
+Rosenbrock, ZDT1, and ZDT3 require at least two coordinates. The ZDT functions
+require all coordinates in `[0, 1]`. Other variable-dimensional functions accept
+one or more coordinates. Use `in_bounds` to check search intervals. Constraint
 residuals are feasible when `g(x) <= 0` and `h(x) = 0`.
 
 **Upgrading from 0.1.3:** several numerical formulas are corrected, and Matyas
