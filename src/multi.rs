@@ -1,6 +1,150 @@
 //! This module contains multi-objective functions
 
+use std::f64::consts::FRAC_PI_2;
+
 use crate::{Bounded, Constrained, FixedDimensional, MultiObjective, NDimensional, UnConstrained};
+
+/// ZDT1, a two-objective problem with a convex Pareto front.
+///
+/// Requires at least two variables in `[0, 1]`. The conventional dimension is 30.
+/// See <https://pymoo.org/problems/multi/zdt.html>.
+pub struct Zdt1;
+
+impl NDimensional for Zdt1 {}
+impl UnConstrained for Zdt1 {}
+impl Bounded for Zdt1 {
+    const BOUNDS: (f64, f64) = (0.0, 1.0);
+}
+impl MultiObjective for Zdt1 {
+    const NF: usize = 2;
+
+    fn f(x: Vec<f64>) -> Vec<f64> {
+        let g = zdt_scale(&x);
+        vec![x[0], g * (1.0 - (x[0] / g).sqrt())]
+    }
+}
+
+impl Zdt1 {
+    /// Exact Pareto-front objective values for a first objective in `[0, 1]`.
+    ///
+    /// # Panics
+    /// Panics if `first` is not finite or lies outside `[0, 1]`.
+    #[must_use]
+    pub fn pareto_front(first: f64) -> [f64; 2] {
+        assert!(first.is_finite() && (0.0..=1.0).contains(&first));
+        [first, 1.0 - first.sqrt()]
+    }
+}
+
+/// ZDT3, a two-objective problem with five disconnected Pareto-front segments.
+///
+/// Requires at least two variables in `[0, 1]`. The conventional dimension is 30.
+/// See <https://pymoo.org/problems/multi/zdt.html#zdt3>.
+pub struct Zdt3;
+
+impl NDimensional for Zdt3 {}
+impl UnConstrained for Zdt3 {}
+impl Bounded for Zdt3 {
+    const BOUNDS: (f64, f64) = (0.0, 1.0);
+}
+impl MultiObjective for Zdt3 {
+    const NF: usize = 2;
+
+    fn f(x: Vec<f64>) -> Vec<f64> {
+        let g = zdt_scale(&x);
+        vec![x[0], Self::second_objective(x[0], g)]
+    }
+}
+
+impl Zdt3 {
+    /// First-objective intervals of the five Pareto-front segments, with rounded endpoints.
+    pub const PARETO_INTERVALS: [(f64, f64); 5] = [
+        (0.0, 0.083_001_534_9),
+        (0.182_228_780, 0.257_762_363_4),
+        (0.409_313_674_8, 0.453_882_104_1),
+        (0.618_396_794_4, 0.652_511_703_8),
+        (0.823_331_798_3, 0.851_832_865_4),
+    ];
+
+    /// Reference objectives at a first objective within [`Self::PARETO_INTERVALS`].
+    /// Returns `None` for a gap between segments or a value outside the intervals.
+    #[must_use]
+    pub fn pareto_front(first: f64) -> Option<[f64; 2]> {
+        Self::PARETO_INTERVALS
+            .iter()
+            .any(|&(start, end)| (start..=end).contains(&first))
+            .then(|| [first, Self::second_objective(first, 1.0)])
+    }
+
+    fn second_objective(first: f64, g: f64) -> f64 {
+        let ratio = first / g;
+        g * (1.0 - ratio.sqrt() - ratio * (10.0 * std::f64::consts::PI * first).sin())
+    }
+}
+
+/// Three-objective DTLZ2, with a Pareto front on the positive octant of the unit sphere.
+///
+/// Requires at least three variables in `[0, 1]`. Use 12 variables for the
+/// conventional three-objective instance with 10 distance variables.
+/// See <https://pymoo.org/problems/many/dtlz.html#dtlz2>.
+pub struct Dtlz2;
+
+impl NDimensional for Dtlz2 {
+    const LOW_D: usize = 3;
+}
+impl UnConstrained for Dtlz2 {}
+impl Bounded for Dtlz2 {
+    const BOUNDS: (f64, f64) = (0.0, 1.0);
+}
+
+impl MultiObjective for Dtlz2 {
+    const NF: usize = 3;
+
+    fn f(x: Vec<f64>) -> Vec<f64> {
+        check_unit_box(&x, 3);
+        let radius = 1.0
+            + x[2..]
+                .iter()
+                .map(|value| (value - 0.5).powi(2))
+                .sum::<f64>();
+        Self::front_point(x[0], x[1])
+            .map(|objective| radius * objective)
+            .to_vec()
+    }
+}
+
+impl Dtlz2 {
+    /// Pareto-front objectives for the first two decision coordinates.
+    /// All remaining coordinates of a Pareto-optimal point equal `0.5`.
+    ///
+    /// # Panics
+    /// Panics if either coordinate is outside `[0, 1]` or non-finite.
+    #[must_use]
+    pub fn pareto_front(first: f64, second: f64) -> [f64; 3] {
+        check_unit_box(&[first, second], 2);
+        Self::front_point(first, second)
+    }
+
+    fn front_point(first: f64, second: f64) -> [f64; 3] {
+        let (sin_first, cos_first) = (first * FRAC_PI_2).sin_cos();
+        let (sin_second, cos_second) = (second * FRAC_PI_2).sin_cos();
+        [cos_first * cos_second, cos_first * sin_second, sin_first]
+    }
+}
+
+#[allow(clippy::cast_precision_loss)]
+fn zdt_scale(x: &[f64]) -> f64 {
+    check_unit_box(x, 2);
+    1.0 + 9.0 * x[1..].iter().sum::<f64>() / (x.len() - 1) as f64
+}
+
+fn check_unit_box(x: &[f64], minimum_dimension: usize) {
+    crate::check_variable_input(x, minimum_dimension);
+    assert!(
+        x.iter().all(|value| (0.0..=1.0).contains(value)),
+        "coordinates must be in [0, 1]"
+    );
+}
 
 /// This is the Chankong-Haimes function.
 ///
@@ -22,11 +166,13 @@ impl Constrained for ChankongHaimes {
     const NH: usize = 0;
     const NG: usize = 2;
 
-    fn equality_constraints(_x: Vec<f64>) -> Vec<f64> {
+    fn equality_constraints(x: Vec<f64>) -> Vec<f64> {
+        Self::check_input(x);
         vec![0.0; Self::NH]
     }
 
     fn inequality_constraints(x: Vec<f64>) -> Vec<f64> {
+        Self::check_input(x.clone());
         let mut fx: Vec<f64> = vec![0.0; Self::NG];
         fx[0] = x[0].powi(2) + x[1].powi(2) - 225.0;
         fx[1] = x[0] - 3.0 * x[1] + 10.0;
@@ -40,7 +186,7 @@ impl MultiObjective for ChankongHaimes {
     fn f(x: Vec<f64>) -> Vec<f64> {
         Self::check_input(x.clone());
         let mut fx: Vec<f64> = vec![0.0; Self::NF];
-        fx[0] = 2.0 + (x[0] - 2.0).powi(2) - (x[1] - 1.0).powi(2);
+        fx[0] = 2.0 + (x[0] - 2.0).powi(2) + (x[1] - 1.0).powi(2);
         fx[1] = 9.0 * x[0] - (x[1] - 1.0).powi(2);
         fx
     }
@@ -96,6 +242,7 @@ impl MultiObjective for FonsecaFlemming {
 
     #[allow(clippy::cast_precision_loss)]
     fn f(x: Vec<f64>) -> Vec<f64> {
+        crate::check_variable_input(&x, 1);
         let mut fx: Vec<f64> = vec![0.0; Self::NF];
         let n = x.len();
         let mut sumxminus: f64 = 0.0;

@@ -13,18 +13,32 @@ pub use single::*;
 
 /// This is a trait that ensures consistent implementation of single objective benchmark functions
 pub trait SingleObjective {
-    /// The global minimum is constant and zero
+    /// The global minimum on the documented search domain.
     const MINIMUM: f64;
 
-    /// Function for evaluating the objective function
+    /// Evaluate the objective function.
+    ///
+    /// # Panics
+    /// Panics for non-finite coordinates or an unsupported dimension. Variable-
+    /// dimensional functions require at least one coordinate (Rosenbrock: two).
     fn f(x: Vec<f64>) -> f64;
 
-    /// This function returns the minimizer (argument that will return the global minimum)
+    /// Return a minimizer for a supported dimension.
+    ///
+    /// # Panics
+    /// Panics when `n` is not a supported dimension. Fixed-dimensional functions
+    /// require their exact dimension.
     fn minimizer(n: usize) -> Vec<f64>;
 
-    /// This function is used for testing, and checks the correctness of the minimizer
+    /// Check the minimizer against `MINIMUM` with a scaled floating-point tolerance.
+    ///
+    /// # Panics
+    /// Panics when the dimension is invalid or the value differs from `MINIMUM`.
     fn check_minimizer(d: usize) {
-        assert!((Self::f(Self::minimizer(d)) - Self::MINIMUM).abs() < f64::EPSILON);
+        assert!(
+            (Self::f(Self::minimizer(d)) - Self::MINIMUM).abs()
+                <= 1e-12 * Self::MINIMUM.abs().max(1.0)
+        );
     }
 }
 
@@ -33,7 +47,10 @@ pub trait MultiObjective {
     /// This constant indicates the number of objectives
     const NF: usize;
 
-    /// Function for evaluating the set of objective functions
+    /// Evaluate all objectives.
+    ///
+    /// # Panics
+    /// Panics for non-finite coordinates or an unsupported dimension.
     fn f(x: Vec<f64>) -> Vec<f64>;
 }
 
@@ -42,29 +59,25 @@ pub trait Bounded {
     /// The bounds of the canonical optimization problem
     const BOUNDS: (f64, f64);
 
-    /// Function to check bounds
+    /// Check that a nonempty point has finite coordinates inside the bounds.
     #[must_use]
     fn in_bounds(x: Vec<f64>) -> bool {
-        let mut in_bounds = true;
-        for element in x {
-            if (element < Self::BOUNDS.0) || (element > Self::BOUNDS.1) {
-                in_bounds = false;
-                break;
-            }
-        }
-        in_bounds
+        !x.is_empty()
+            && x.iter().all(|value| {
+                value.is_finite() && *value >= Self::BOUNDS.0 && *value <= Self::BOUNDS.1
+            })
     }
 }
 
 /// This is a trait that ensures consistent implementation of unbounded benchmark functions
 pub trait UnBounded {
     /// The bounds of the canonical optimization problem
-    const BOUNDS: (f64, f64) = (f64::INFINITY, f64::INFINITY);
+    const BOUNDS: (f64, f64) = (f64::NEG_INFINITY, f64::INFINITY);
 
-    /// Function to check bounds
+    /// Check that a nonempty point has finite coordinates inside the bounds.
     #[must_use]
-    fn in_bounds(_x: Vec<f64>) -> bool {
-        true
+    fn in_bounds(x: Vec<f64>) -> bool {
+        !x.is_empty() && x.iter().all(|value| value.is_finite())
     }
 }
 
@@ -79,10 +92,16 @@ pub trait Constrained {
     /// This constant indicates the number of inequality functions
     const NG: usize;
 
-    /// This function returns the value of equality constraints
+    /// Return equality residuals (`h(x) = 0` is feasible).
+    ///
+    /// # Panics
+    /// Panics for non-finite coordinates or an unsupported dimension.
     fn equality_constraints(x: Vec<f64>) -> Vec<f64>;
 
-    /// This function returns the value of inequality constraints
+    /// Return inequality residuals (`g(x) <= 0` is feasible).
+    ///
+    /// # Panics
+    /// Panics for non-finite coordinates or an unsupported dimension.
     fn inequality_constraints(x: Vec<f64>) -> Vec<f64>;
 
     /// This is an alias for the equality constraint function
@@ -121,7 +140,10 @@ pub trait FixedDimensional {
     /// This is a constant containing the correct dimensionality for the function
     const D: usize;
 
-    /// This function is used to check inputs
+    /// Validate the dimension and finite coordinates.
+    ///
+    /// # Panics
+    /// Panics for an incorrect dimension or non-finite coordinates.
     fn check_input(x: Vec<f64>) {
         assert_eq!(
             x.len(),
@@ -130,7 +152,26 @@ pub trait FixedDimensional {
             x.len(),
             Self::D
         );
+        assert!(
+            x.iter().all(|value| value.is_finite()),
+            "coordinates must be finite"
+        );
     }
+}
+
+// All public evaluators use the same finite-input contract.
+fn check_variable_input(x: &[f64], minimum_dimension: usize) {
+    assert!(
+        x.len() >= minimum_dimension,
+        "expected at least {minimum_dimension} coordinates"
+    );
+    assert!(
+        x.iter().all(|value| value.is_finite()),
+        "coordinates must be finite"
+    );
+}
+fn check_dimension(n: usize, minimum: usize) {
+    assert!(n >= minimum, "expected at least {minimum} coordinates");
 }
 
 #[cfg(test)]

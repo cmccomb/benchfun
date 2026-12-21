@@ -23,11 +23,13 @@ impl SingleObjective for Sphere {
 
     /// Function for evaluating
     fn f(x: Vec<f64>) -> f64 {
+        crate::check_variable_input(&x, 1);
         x.into_iter().map(|xi| xi.powi(2)).sum::<f64>()
     }
 
     /// This function returns the minimizer (argument that will return the global minimum
     fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 1);
         vec![0.0; n]
     }
 }
@@ -60,7 +62,7 @@ impl NDimensional for Rastrigin {}
 impl UnConstrained for Rastrigin {}
 
 impl Bounded for Rastrigin {
-    /// The bounds of the canonical sphere optimization problem are infinite.
+    /// Recommended search interval for each coordinate.
     const BOUNDS: (f64, f64) = (-5.12, 5.12);
 }
 
@@ -71,6 +73,7 @@ impl SingleObjective for Rastrigin {
     /// Function for evaluating
     #[allow(clippy::cast_precision_loss)]
     fn f(x: Vec<f64>) -> f64 {
+        crate::check_variable_input(&x, 1);
         let a = 10.0;
         let n = x.len();
         let mut fx = a * (n as f64);
@@ -83,6 +86,7 @@ impl SingleObjective for Rastrigin {
 
     /// This function returns the minimizer (argument that will return the global minimum
     fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 1);
         vec![0.0; n]
     }
 }
@@ -115,7 +119,7 @@ impl NDimensional for Rosenbrock {}
 impl UnConstrained for Rosenbrock {}
 
 impl Bounded for Rosenbrock {
-    /// The bounds of the canonical sphere optimization problem are infinite.
+    /// Recommended search interval for each coordinate.
     const BOUNDS: (f64, f64) = (-5.0, 10.0);
 }
 
@@ -125,6 +129,7 @@ impl SingleObjective for Rosenbrock {
 
     /// Function for evaluating
     fn f(x: Vec<f64>) -> f64 {
+        crate::check_variable_input(&x, 2);
         let n = x.len();
         let mut fx = 0.0;
         for i in 0..(n - 1) {
@@ -135,6 +140,7 @@ impl SingleObjective for Rosenbrock {
 
     /// This function returns the minimizer (argument that will return the global minimum
     fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 2);
         vec![1.0; n]
     }
 }
@@ -167,7 +173,7 @@ impl NDimensional for Ackley {}
 impl UnConstrained for Ackley {}
 
 impl Bounded for Ackley {
-    /// The bounds of the canonical sphere optimization problem are infinite.
+    /// Recommended search interval for each coordinate.
     const BOUNDS: (f64, f64) = (-5.0, 5.0);
 }
 
@@ -178,6 +184,7 @@ impl SingleObjective for Ackley {
     /// Function for evaluating
     #[allow(clippy::cast_precision_loss)]
     fn f(x: Vec<f64>) -> f64 {
+        crate::check_variable_input(&x, 1);
         let n = x.len();
         let mut fx = 0.0;
         let mut square_sum = 0.0;
@@ -193,6 +200,7 @@ impl SingleObjective for Ackley {
 
     /// This function returns the minimizer (argument that will return the global minimum
     fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 1);
         vec![0.0; n]
     }
 }
@@ -236,53 +244,33 @@ mod ackley_tests {
     }
 }
 
-/// This is the Matyas function.
+/// The two-dimensional Matyas function.
 ///
 /// The function is borrowed from [here](https://en.wikipedia.org/wiki/Test_functions_for_optimization).
-/// Although the function accepts a vector with an arbitrary number of inputs, this is what it looks
-/// like in 2D:
+/// It accepts exactly two finite coordinates:
 ///
 /// ![](https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Matyas_function.pdf/page1-800px-Matyas_function.pdf.jpg)
 pub struct Matyas {}
 
-impl NDimensional for Matyas {}
+impl FixedDimensional for Matyas {
+    const D: usize = 2;
+}
 impl UnConstrained for Matyas {}
 
 impl Bounded for Matyas {
-    /// The bounds of the canonical sphere optimization problem are infinite.
+    /// Recommended search interval for each coordinate.
     const BOUNDS: (f64, f64) = (-10.0, 10.0);
 }
 
 impl SingleObjective for Matyas {
-    /// The global minimum is constant and zero
     const MINIMUM: f64 = 0.0;
-
-    /// Function for evaluating
     fn f(x: Vec<f64>) -> f64 {
-        let (square_sum, prod) = x
-            .into_iter()
-            .fold((0.0, 1.0), |(sum, prod), xi| (sum + xi.powi(2), prod * xi));
-        0.26 * square_sum - 0.48 * prod
+        Self::check_input(x.clone());
+        0.26 * (x[0].powi(2) + x[1].powi(2)) - 0.48 * x[0] * x[1]
     }
-
-    /// This function returns the minimizer (argument that will return the global minimum
     fn minimizer(n: usize) -> Vec<f64> {
-        vec![0.0; n]
-    }
-}
-
-#[cfg(test)]
-mod matyas_tests {
-    use super::{Matyas as F, NDimensional, SingleObjective};
-
-    #[test]
-    fn low_d() {
-        F::check_minimizer(F::LOW_D);
-    }
-
-    #[test]
-    fn high_d() {
-        F::check_minimizer(F::HIGH_D);
+        assert_eq!(n, Self::D, "Matyas requires two coordinates");
+        vec![0.0; Self::D]
     }
 }
 
@@ -299,7 +287,7 @@ impl NDimensional for Griewank {}
 impl UnConstrained for Griewank {}
 
 impl Bounded for Griewank {
-    /// The bounds of the canonical sphere optimization problem are infinite.
+    /// Recommended search interval for each coordinate.
     const BOUNDS: (f64, f64) = (-600.0, 600.0);
 }
 
@@ -310,6 +298,7 @@ impl SingleObjective for Griewank {
     /// Function for evaluating
     #[allow(clippy::cast_precision_loss)]
     fn f(x: Vec<f64>) -> f64 {
+        crate::check_variable_input(&x, 1);
         let mut cosine_prod = 1.0;
         let mut square_sum = 0.0;
         for (i, xi) in x.iter().enumerate() {
@@ -321,6 +310,7 @@ impl SingleObjective for Griewank {
 
     /// This function returns the minimizer (argument that will return the global minimum
     fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 1);
         vec![0.0; n]
     }
 }
@@ -340,7 +330,7 @@ mod griewank_tests {
     }
 }
 
-/// This is the Ridge function.
+/// Ridge with `d = 1` and `alpha = 0.5`: `x[0] + sqrt(sum(x[1..]^2))`.
 ///
 /// The function is borrowed from [here](http://benchmarkfcns.xyz/benchmarkfcns/ridgefcn.html).
 /// Although the function accepts a vector with an arbitrary number of inputs, this is what it looks
@@ -353,7 +343,7 @@ impl NDimensional for Ridge {}
 impl UnConstrained for Ridge {}
 
 impl Bounded for Ridge {
-    /// The bounds of the canonical sphere optimization problem are infinite.
+    /// Recommended search interval for each coordinate.
     const BOUNDS: (f64, f64) = (-5.0, 5.0);
 }
 
@@ -363,17 +353,17 @@ impl SingleObjective for Ridge {
 
     /// Function for evaluating
     fn f(x: Vec<f64>) -> f64 {
-        let d = 1.0;
-        let alpha = 0.0;
+        crate::check_variable_input(&x, 1);
         let mut square_sum = 0.0;
         for xi in x.iter().skip(1) {
             square_sum += xi.powi(2);
         }
-        -1.0 + x[0] + d * square_sum.powf(alpha)
+        x[0] + square_sum.sqrt()
     }
 
     /// This function returns the minimizer (argument that will return the global minimum
     fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 1);
         let mut v = vec![0.0; n];
         v[0] = -5.0;
         v
@@ -425,7 +415,7 @@ impl NDimensional for Zakharov {}
 impl UnConstrained for Zakharov {}
 
 impl Bounded for Zakharov {
-    /// The bounds of the canonical sphere optimization problem are infinite.
+    /// Recommended search interval for each coordinate.
     const BOUNDS: (f64, f64) = (-5.0, 10.0);
 }
 
@@ -436,17 +426,19 @@ impl SingleObjective for Zakharov {
     /// Function for evaluating
     #[allow(clippy::cast_precision_loss)]
     fn f(x: Vec<f64>) -> f64 {
+        crate::check_variable_input(&x, 1);
         let mut square_sum: f64 = 0.0;
         let mut sum_ixi: f64 = 0.0;
         for (i, xi) in x.iter().enumerate() {
             square_sum += xi.powi(2);
-            sum_ixi += 0.5 * xi * (i as f64);
+            sum_ixi += 0.5 * xi * ((i + 1) as f64);
         }
         square_sum + sum_ixi.powi(2) + sum_ixi.powi(4)
     }
 
     /// This function returns the minimizer (argument that will return the global minimum
     fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 1);
         vec![0.0; n]
     }
 }
@@ -479,7 +471,7 @@ impl NDimensional for Salomon {}
 impl UnConstrained for Salomon {}
 
 impl Bounded for Salomon {
-    /// The bounds of the canonical sphere optimization problem are infinite.
+    /// Recommended search interval for each coordinate.
     const BOUNDS: (f64, f64) = (-100.0, 100.0);
 }
 
@@ -489,6 +481,7 @@ impl SingleObjective for Salomon {
 
     /// Function for evaluating
     fn f(x: Vec<f64>) -> f64 {
+        crate::check_variable_input(&x, 1);
         let mut square_sum = 0.0;
         for xi in x {
             square_sum += xi.powi(2);
@@ -498,6 +491,7 @@ impl SingleObjective for Salomon {
 
     /// This function returns the minimizer (argument that will return the global minimum
     fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 1);
         vec![0.0; n]
     }
 }
@@ -514,6 +508,45 @@ mod salomon_tests {
     #[test]
     fn high_d() {
         F::check_minimizer(F::HIGH_D);
+    }
+}
+
+/// Schwefel 2.26, a multimodal benchmark with a minimum far from the origin.
+///
+/// Each coordinate contributes `c - x * sin(sqrt(abs(x)))`. The offset `c`
+/// is evaluated at the reference minimizer to normalize the minimum to zero.
+/// The search interval is `[-500, 500]` on each coordinate. See the
+/// [SFU benchmark definition](https://www.sfu.ca/~ssurjano/schwef.html).
+pub struct Schwefel;
+
+impl Schwefel {
+    const MINIMIZER: f64 = 420.968_746_359_982_1;
+
+    fn contribution(x: f64) -> f64 {
+        x * x.abs().sqrt().sin()
+    }
+}
+
+impl NDimensional for Schwefel {}
+impl UnConstrained for Schwefel {}
+impl Bounded for Schwefel {
+    const BOUNDS: (f64, f64) = (-500.0, 500.0);
+}
+
+impl SingleObjective for Schwefel {
+    const MINIMUM: f64 = 0.0;
+
+    fn f(x: Vec<f64>) -> f64 {
+        crate::check_variable_input(&x, 1);
+        let offset = Self::contribution(Self::MINIMIZER);
+        x.into_iter()
+            .map(|value| offset - Self::contribution(value))
+            .sum()
+    }
+
+    fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 1);
+        vec![Self::MINIMIZER; n]
     }
 }
 
@@ -556,7 +589,8 @@ impl SingleObjective for Himmelblau {
     }
 
     /// Returns one of the global minimizers `(3, 2)`.
-    fn minimizer(_n: usize) -> Vec<f64> {
+    fn minimizer(n: usize) -> Vec<f64> {
+        assert_eq!(n, Self::D, "expected exactly two coordinates");
         vec![3.0, 2.0]
     }
 }
@@ -627,7 +661,8 @@ impl SingleObjective for Beale {
     }
 
     /// Returns the canonical global minimizer `(3, 0.5)`.
-    fn minimizer(_n: usize) -> Vec<f64> {
+    fn minimizer(n: usize) -> Vec<f64> {
+        assert_eq!(n, Self::D, "expected exactly two coordinates");
         vec![3.0, 0.5]
     }
 }
@@ -662,11 +697,13 @@ impl Constrained for RosenbrockConst1 {
     const NH: usize = 0;
     const NG: usize = 2;
 
-    fn equality_constraints(_x: Vec<f64>) -> Vec<f64> {
+    fn equality_constraints(x: Vec<f64>) -> Vec<f64> {
+        Self::check_input(x);
         vec![0.0; Self::NH]
     }
 
     fn inequality_constraints(x: Vec<f64>) -> Vec<f64> {
+        Self::check_input(x.clone());
         let mut fx: Vec<f64> = vec![0.0; Self::NG];
         fx[0] = (x[0] - 1.0).powi(3) - x[1] + 1.0;
         fx[1] = x[0] + x[1] - 2.0;
@@ -689,7 +726,8 @@ impl SingleObjective for RosenbrockConst1 {
     }
 
     /// This function returns the minimizer (argument that will return the global minimum
-    fn minimizer(_n: usize) -> Vec<f64> {
+    fn minimizer(n: usize) -> Vec<f64> {
+        assert_eq!(n, Self::D, "expected exactly two coordinates");
         vec![1.0; 2]
     }
 }
@@ -719,11 +757,13 @@ impl Constrained for RosenbrockConst2 {
     const NH: usize = 0;
     const NG: usize = 1;
 
-    fn equality_constraints(_x: Vec<f64>) -> Vec<f64> {
+    fn equality_constraints(x: Vec<f64>) -> Vec<f64> {
+        Self::check_input(x);
         vec![0.0; Self::NH]
     }
 
     fn inequality_constraints(x: Vec<f64>) -> Vec<f64> {
+        Self::check_input(x.clone());
         let mut fx: Vec<f64> = vec![0.0; Self::NG];
         fx[0] = x[0].powi(2) + x[1].powi(2) - 2.0;
         fx
@@ -745,7 +785,8 @@ impl SingleObjective for RosenbrockConst2 {
     }
 
     /// This function returns the minimizer (argument that will return the global minimum
-    fn minimizer(_n: usize) -> Vec<f64> {
+    fn minimizer(n: usize) -> Vec<f64> {
+        assert_eq!(n, Self::D, "expected exactly two coordinates");
         vec![1.0; 2]
     }
 }
