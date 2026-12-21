@@ -1,10 +1,10 @@
 # Numerical definitions and release checks
 
-Version 0.2.0 retains the Vec-based API, with explicit finite-input and dimension
-contracts. ZDT1 additionally requires its mathematical domain `[0,1]^n`, n>=2.
-Other evaluators do not clip to the recommended search interval: callers
-can check `in_bounds` separately. Floating-point overflow remains possible for
-very large finite inputs. Constraints use `g(x) <= 0` and `h(x) = 0`.
+The Vec-based API checks that inputs are finite and have the supported dimension.
+The ZDT and DTLZ evaluators also require coordinates in `[0, 1]`. Callers can
+check other recommended search intervals with `in_bounds`. Floating-point
+overflow remains possible for very large finite inputs. Constraints use
+`g(x) <= 0` and `h(x) = 0`.
 
 ## Reference definitions
 
@@ -28,8 +28,13 @@ Existing per-function minimum tests remain in place.
 ZDT1 follows the [pymoo definition](https://pymoo.org/problems/multi/zdt.html).
 Its reference tests check both the Pareto front and dominated points.
 
-[DTLZ2](https://pymoo.org/problems/many/dtlz.html#dtlz2) uses three objectives.
-Its reference tests check the unit-sphere front and points outside it.
+[DTLZ2](https://pymoo.org/problems/many/dtlz.html#dtlz2) and
+[DTLZ3](https://pymoo.org/problems/many/dtlz.html#dtlz3) both use three objectives.
+Reference tests check their shared unit-sphere front and points outside it.
+[Step 2](https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=4)
+follows Yao et al.'s function 6. Its reference tests check points at and directly
+on either side of the half-integer jumps.
+
 [Schwefel 2.26](https://www.sfu.ca/~ssurjano/schwef.html) uses an offset computed
 at the minimizer. Implementations with the rounded offset `418.9829` have an
 objective shift of about `0.00001273` per coordinate.

@@ -550,6 +550,46 @@ impl SingleObjective for Schwefel {
     }
 }
 
+/// Step 2, the discontinuous step benchmark from [Yao et al., Table I, function 6].
+///
+/// Each coordinate contributes `floor(x + 0.5)^2`. The minimum is zero
+/// throughout `[-0.5, 0.5)` in every dimension. The recommended search interval
+/// is `[-100, 100]` per coordinate.
+///
+/// [Yao et al., Table I, function 6]: https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=4
+pub struct Step2;
+
+impl NDimensional for Step2 {}
+impl UnConstrained for Step2 {}
+impl Bounded for Step2 {
+    const BOUNDS: (f64, f64) = (-100.0, 100.0);
+}
+
+impl SingleObjective for Step2 {
+    const MINIMUM: f64 = 0.0;
+
+    fn f(x: Vec<f64>) -> f64 {
+        crate::check_variable_input(&x, 1);
+        x.into_iter()
+            .map(|value| {
+                let lower = value.floor();
+                // Adding 0.5 first can round a value up across the step boundary.
+                let step = if value - lower >= 0.5 {
+                    lower + 1.0
+                } else {
+                    lower
+                };
+                step.powi(2)
+            })
+            .sum()
+    }
+
+    fn minimizer(n: usize) -> Vec<f64> {
+        crate::check_dimension(n, 1);
+        vec![0.0; n]
+    }
+}
+
 /// Himmelblau function.
 ///
 /// The function is defined as `f(x, y) = (x^2 + y - 11)^2 + (x + y^2 - 7)^2` and has
